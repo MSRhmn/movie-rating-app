@@ -15,8 +15,8 @@ Movie detail is read-only. There are no movie update or delete endpoints. An aut
 ## Technology
 
 - Python
-- Django 5.0.6
-- Django REST Framework 3.15.1
+- Django 5.2.20
+- Django REST Framework 3.18.3
 - SQLite
 
 ## Setup
