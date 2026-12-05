@@ -7,10 +7,10 @@ A small REST API built with Django REST Framework for browsing movies and lettin
 - Register users and obtain an authentication token by logging in.
 - List and view movie records without signing in.
 - Allow staff users to add movies.
-- Allow authenticated users to submit one rating per movie.
+- Allow authenticated users to maintain one rating per movie.
 - Validate ratings on a 0–10 scale.
 
-Movie detail is read-only. There are no movie update or delete endpoints, and users cannot edit or delete a rating after submitting it. The `rating` value on a movie is updated to the average of submitted user ratings.
+Movie detail is read-only. There are no movie update or delete endpoints. An authenticated user can submit a rating from 0 to 10, then change their own rating by submitting again. Movie responses expose `average_rating`, calculated from user ratings; it is `null` until someone rates the movie. The average is rounded to one decimal place.
 
 ## Technology
 
@@ -76,10 +76,12 @@ curl http://localhost:8000/api/v1/movies/1/
 curl -X POST http://localhost:8000/api/v1/movies/ \
   -H 'Content-Type: application/json' \
   -H 'Authorization: Token YOUR_AUTH_TOKEN' \
-  -d '{"title":"Example Movie","genre":"Drama","rating":"0.0","release_date":"2024-01-01"}'
+  -d '{"title":"Example Movie","genre":"Drama","release_date":"2024-01-01"}'
 ```
 
-### Rate a movie (one rating per user per movie)
+### Submit or update your rating
+
+The first submission returns `201 Created`. Submitting again for the same movie updates your existing rating and returns `200 OK`.
 
 ```sh
 curl -X POST http://localhost:8000/api/v1/movies/1/rate/ \
