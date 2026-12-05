@@ -27,12 +27,15 @@ cd movie-rating-app
 python3 -m venv venv
 source venv/bin/activate  # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-export DJANGO_SECRET_KEY="$(python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())')"
-# Windows PowerShell: $env:DJANGO_SECRET_KEY = (python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())")
+cp .env.example .env  # Windows: copy .env.example .env
+# Generate a key and put it after DJANGO_SECRET_KEY= in .env:
+python -c 'from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())'
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
+
+Keep `.env` local; it is ignored by Git. The `.env.example` file documents the required setting without including a key.
 
 The superuser can add movies. Use its credentials to obtain a token below. The Django admin is available at `http://localhost:8000/admin/`.
 
