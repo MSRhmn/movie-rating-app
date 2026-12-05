@@ -4,6 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from django.contrib.auth import authenticate
+from django.db.models import Avg
 from django.shortcuts import get_object_or_404
 
 from .models import User, Movie, Rating
@@ -38,7 +39,9 @@ class LoginView(APIView):
 
 
 class MovieListView(generics.ListCreateAPIView):
-    queryset = Movie.objects.all()
+    queryset = Movie.objects.annotate(
+        average_rating_value=Avg("movie_ratings__rating")
+    )
     serializer_class = MovieSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
@@ -49,7 +52,9 @@ class MovieListView(generics.ListCreateAPIView):
 
 
 class MovieDetailView(generics.RetrieveAPIView):
-    queryset = Movie.objects.all()
+    queryset = Movie.objects.annotate(
+        average_rating_value=Avg("movie_ratings__rating")
+    )
     serializer_class = MovieSerializer
     permission_classes = [permissions.IsAuthenticatedOrReadOnly]
 
@@ -58,23 +63,24 @@ class RateMovieView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, movie_id):
-        # Get the movie object
         movie = get_object_or_404(Movie, id=movie_id)
-
-        # Prepare data for the serializer
-        data = {
-            "rating": request.data.get("rating"),
-            "user": request.user.id,
-            "movie": movie.id,
-        }
-
-        # Pass data to the serializer
-        serializer = RatingSerializer(data=data)
-
-        # If the serializer is valid save the rating with validated data, else return error
+        serializer = RatingSerializer(data=request.data)
         if serializer.is_valid():
-            serializer.save()
+            rating, created = Rating.objects.update_or_create(
+                user=request.user,
+                movie=movie,
+                defaults={"rating": serializer.validated_data["rating"]},
+            )
             return Response(
-                {"message": "Movie rated successfully"}, status=status.HTTP_201_CREATED
+                {
+                    "id": rating.id,
+                    "rating": str(rating.rating),
+                    "message": (
+                        "Movie rating submitted"
+                        if created
+                        else "Movie rating updated"
+                    ),
+                },
+                status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
             )
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

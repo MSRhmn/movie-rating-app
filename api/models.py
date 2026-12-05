@@ -15,16 +15,7 @@ class User(AbstractUser):
 class Movie(models.Model):
     title = models.CharField(max_length=100)
     genre = models.CharField(max_length=50)
-    rating = models.DecimalField(
-        max_digits=3, decimal_places=1, validators=[validate_rating]
-    )
     release_date = models.DateField()
-
-    def average_rating(self):
-        ratings = self.movie_ratings.all()
-        if ratings.exists():
-            return ratings.aggregate(models.Avg("rating"))["rating__avg"]
-        return None
 
     def __str__(self):
         return f"{self.title} ({self.release_date.year})"

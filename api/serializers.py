@@ -1,5 +1,8 @@
-from rest_framework import serializers
+from decimal import Decimal, ROUND_HALF_UP
+
 from django.contrib.auth import authenticate
+from django.db.models import Avg
+from rest_framework import serializers
 
 from .models import User, Movie, Rating
 
@@ -31,28 +34,24 @@ class LoginSerializer(serializers.Serializer):
 
 
 class MovieSerializer(serializers.ModelSerializer):
+    average_rating = serializers.SerializerMethodField()
+
     class Meta:
         model = Movie
-        fields = "__all__"
+        fields = ["id", "title", "genre", "average_rating", "release_date"]
+
+    def get_average_rating(self, movie):
+        if hasattr(movie, "average_rating_value"):
+            average = movie.average_rating_value
+        else:
+            average = movie.movie_ratings.aggregate(average=Avg("rating"))["average"]
+        if average is None:
+            return None
+        return str(average.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 class RatingSerializer(serializers.ModelSerializer):
     class Meta:
         model = Rating
-        fields = ["id", "user", "movie", "rating", "created_at"]
-        read_only_fields = ["created_at"]
-
-    def create(self, validated_data):
-        # Create a new rating instance
-        rating = Rating.objects.create(**validated_data)
-
-        # Calculate and update the movie's average rating
-        movie = validated_data["movie"]
-        average_rating = movie.average_rating()  # Get average rating from method
-
-        # Update the movie's rating field (if you want to store it as average)
-        if average_rating is not None:
-            movie.rating = average_rating
-            movie.save()
-
-        return rating
+        fields = ["id", "rating", "created_at"]
+        read_only_fields = ["id", "created_at"]
