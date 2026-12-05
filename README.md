@@ -1,53 +1,89 @@
-# Movie Rating App
+# Movie Rating API
 
-## Overview
-This application is a RESTful API built with `Django REST Framework` that allows users to:
-- User registration and authentication
-- CRUD operations for movies
-- Rating system for movies
-- Permissions to ensure only authenticated users can rate movies
-- Browsable API for easy testing and interaction
+A small REST API built with Django REST Framework for browsing movies and letting authenticated users rate them.
 
 ## Features
-- User authentication and authorization
-- Error handling with appropriate HTTP status codes
-- Data validation for user input
 
-## Technology Stack
-- Python 3.8+
-- Django 3.2+
-- Django Rest Framework 3.12+
+- Register users and obtain an authentication token by logging in.
+- List and view movie records without signing in.
+- Allow staff users to add movies.
+- Allow authenticated users to submit one rating per movie.
+- Validate ratings on a 0–10 scale.
 
-## Installation and Usage
-1. Clone this repository:
-`git clone https://github.com/MSRhmn/movie-rating-app.git`
-`cd movie-rating-app`
-2. Create and activate a virtual environment:
-`python/python3/py -m venv venv`
-`source venv/bin/activate`  # On Windows use `venv\Scripts\activate`
-3. Install required dependencies:
-`pip install -r requirements.txt`
-4. Run migrations:
-`python manage.py migrate`
-6. Start the development server:
-`python manage.py runserver`
+Movie detail is read-only. There are no movie update or delete endpoints, and users cannot edit or delete a rating after submitting it. The `rating` value on a movie is updated to the average of submitted user ratings.
 
-## Interact with the API using the tool `curl`:
+## Technology
 
-### Register a new user
-`curl -X POST http://localhost:8000/api/v1/register/ -H "Content-Type: application/json" -d '{"username": "newuser", "password": "newpassword", "email": "newuser@example.com"}'`
+- Python
+- Django 5.0.6
+- Django REST Framework 3.15.1
+- SQLite
 
-### Login Endpoint
-`curl -X POST http://localhost:8000/api/v1/login/ -H "Content-Type: application/json" -d '{"username": "newuser", "password": "newpassword"}'`
+## Setup
 
-### Get Movies Endpoint
-`curl -X GET http://localhost:8000/api/v1/movies/`
+```sh
+git clone https://github.com/MSRhmn/movie-rating-app.git
+cd movie-rating-app
+python3 -m venv venv
+source venv/bin/activate  # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py createsuperuser
+python manage.py runserver
+```
 
-### Get Movie Endpoint by ID 
-`curl -X GET http://localhost:8000/api/v1/movies/1/`
+The superuser can add movies. Use its credentials to obtain a token below. The Django admin is available at `http://localhost:8000/admin/`.
 
-### Add Movie Endpoint
-`curl -X POST http://localhost:8000/api/v1/movies/ -H "Content-Type: application/json" -H "Authorization: Token YOUR_AUTH_TOKEN" -d '{"title": "MOVIE_TITLE", "genre": "GENRE_NAME", "rating": 0, "release_date": "0000-00-00"}'`
+## API examples
 
-### Rate Movie Endpoint
-`curl -X POST http://localhost:8000/api/v1/movies/4/rate/ -H "Content-Type: application/json" -H "Authorization: Token YOUR_AUTH_TOKEN" -d '{"rating": 0}'`
+The API base URL is `http://localhost:8000/api/v1/`.
+
+### Register
+
+```sh
+curl -X POST http://localhost:8000/api/v1/register/ \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"newuser","password":"newpassword","email":"newuser@example.com"}'
+```
+
+### Log in
+
+Registration does not return a token. Log in to receive one:
+
+```sh
+curl -X POST http://localhost:8000/api/v1/login/ \
+  -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your-password"}'
+```
+
+Use the returned `token` value in the `Authorization` header for protected requests.
+
+### List movies
+
+```sh
+curl http://localhost:8000/api/v1/movies/
+```
+
+### Get a movie
+
+```sh
+curl http://localhost:8000/api/v1/movies/1/
+```
+
+### Add a movie (staff only)
+
+```sh
+curl -X POST http://localhost:8000/api/v1/movies/ \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Token YOUR_AUTH_TOKEN' \
+  -d '{"title":"Example Movie","genre":"Drama","rating":"0.0","release_date":"2024-01-01"}'
+```
+
+### Rate a movie (one rating per user per movie)
+
+```sh
+curl -X POST http://localhost:8000/api/v1/movies/1/rate/ \
+  -H 'Content-Type: application/json' \
+  -H 'Authorization: Token YOUR_AUTH_TOKEN' \
+  -d '{"rating":"8.5"}'
+```
